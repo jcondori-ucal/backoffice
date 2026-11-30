@@ -46,6 +46,12 @@ export default function OrdenesPage() {
 
   // Desde la Agenda se llega con ?reserva=<id>: se abre la ventana "Abrir orden" con esa cita ya elegida
   const [reservaInicial, setReservaInicial] = useState<number | null>(null);
+  // Desde el Tablero (o un aviso) se llega con ?orden=<id>: esa orden queda abierta en el detalle
+  useEffect(() => {
+    const orden = Number(new URLSearchParams(window.location.search).get('orden'));
+    if (orden) setSeleccion(orden);
+  }, []);
+
   useEffect(() => {
     const id = Number(new URLSearchParams(window.location.search).get('reserva'));
     if (id && puedeEscribir(usuario?.rol, 'ordenes_apertura')) {

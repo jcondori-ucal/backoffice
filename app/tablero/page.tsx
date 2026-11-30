@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   Wrench, Clock, ShieldCheck, CheckCircle2, ChevronRight, 
   User, Sparkles, Filter, RefreshCw
@@ -25,7 +26,11 @@ const COLUMNAS_KANBAN: ColumnaKanban[] = [
   { key: 'entregado', label: '5. Listo / Entregado', color: '#3ddc84' },
 ];
 
+/** Vista de Órdenes con esa orden abierta */
+const rutaOrden = (id: number) => `/ordenes?orden=${id}`;
+
 export default function TableroPage() {
+  const router = useRouter();
   const { avisarError } = useAvisos();
   const [ordenes, setOrdenes] = useState<OrdenServicio[]>([]);
   const [sedes, setSedes] = useState<Sede[]>([]);
@@ -62,7 +67,7 @@ export default function TableroPage() {
       await api.patchOrdenEstado(id, nuevoEstado);
       await cargarTablero();
     } catch (err: any) {
-      avisarError(err, 'No se pudo mover la orden');
+      avisarError(err, 'No se pudo mover la orden', { texto: `Ir a la orden #${id}`, href: rutaOrden(id) });
     } finally {
       setActualizandoId(null);
     }
@@ -188,7 +193,7 @@ export default function TableroPage() {
         </div>
 
         <div className="text-xs text-white/40">
-          Usa los botones laterales para avanzar o retroceder la etapa
+          Haz clic en una tarjeta para ver su orden; «Avanzar» la pasa a la etapa siguiente (no se saltan ni retroceden etapas)
         </div>
       </div>
 
@@ -219,7 +224,12 @@ export default function TableroPage() {
                     return (
                       <div
                         key={card.id}
-                        className={`p-3.5 rounded-2xl bg-[#141416] border border-white/10 shadow-lg space-y-2 transition-all hover:border-white/30 ${
+                        role="link"
+                        tabIndex={0}
+                        title={`Ver la orden #${card.id}`}
+                        onClick={() => router.push(rutaOrden(card.id))}
+                        onKeyDown={(e) => e.key === 'Enter' && router.push(rutaOrden(card.id))}
+                        className={`p-3.5 rounded-2xl bg-[#141416] border border-white/10 shadow-lg space-y-2 transition-all hover:border-accent/50 cursor-pointer ${
                           isUpdating ? 'opacity-50 animate-pulse' : ''
                         }`}
                       >
@@ -249,7 +259,10 @@ export default function TableroPage() {
 
                           {colIdx < COLUMNAS_KANBAN.length - 1 && (
                             <button
-                              onClick={() => moverEstado(card.id, COLUMNAS_KANBAN[colIdx + 1].key)}
+                              onClick={(e) => {
+                                e.stopPropagation(); // "Avanzar" no abre la orden
+                                moverEstado(card.id, COLUMNAS_KANBAN[colIdx + 1].key);
+                              }}
                               className="px-2 py-1 rounded bg-accent/20 hover:bg-accent text-accent hover:text-black font-head font-bold text-[10px] flex items-center gap-1 transition-colors ml-auto"
                             >
                               <span>Avanzar</span>

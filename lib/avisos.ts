@@ -3,6 +3,12 @@
 
 export type TipoAviso = 'error' | 'exito' | 'info';
 
+/** Botón del aviso que lleva a la pantalla donde se resuelve */
+export interface AccionAviso {
+  texto: string;
+  href: string;
+}
+
 export interface Aviso {
   id: number;
   tipo: TipoAviso;
@@ -10,6 +16,7 @@ export interface Aviso {
   mensaje?: string;
   /** Qué hacer para resolverlo */
   sugerencia?: string;
+  accion?: AccionAviso;
 }
 
 const SUGERENCIAS: { patron: RegExp; sugerencia: string }[] = [

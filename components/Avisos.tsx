@@ -4,8 +4,9 @@
 //   avisarError(err, 'No se pudo mover la orden');           → aviso rojo con el motivo y qué hacer
 //   if (!(await confirmar({ titulo: '¿Cancelar la cita?' }))) return;
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
-import { mensajeDeError, sugerenciaPara, type Aviso, type TipoAviso } from '../lib/avisos';
+import Link from 'next/link';
+import { AlertCircle, CheckCircle2, ChevronRight, Info, X } from 'lucide-react';
+import { mensajeDeError, sugerenciaPara, type AccionAviso, type Aviso, type TipoAviso } from '../lib/avisos';
 
 interface PedidoConfirmacion {
   titulo: string;
@@ -17,7 +18,8 @@ interface PedidoConfirmacion {
 
 interface ContextoAvisos {
   avisar: (tipo: TipoAviso, titulo: string, mensaje?: string) => void;
-  avisarError: (error: unknown, titulo: string) => void;
+  /** `accion`: botón del aviso que lleva a donde se resuelve (p. ej. la orden con saldo pendiente) */
+  avisarError: (error: unknown, titulo: string, accion?: AccionAviso) => void;
   confirmar: (pedido: PedidoConfirmacion) => Promise<boolean>;
 }
 
@@ -60,9 +62,9 @@ export default function AvisosProvider({ children }: { children: React.ReactNode
   );
 
   const avisarError = useCallback(
-    (error: unknown, titulo: string) => {
+    (error: unknown, titulo: string, accion?: AccionAviso) => {
       const mensaje = mensajeDeError(error);
-      agregar({ tipo: 'error', titulo, mensaje, sugerencia: sugerenciaPara(mensaje) });
+      agregar({ tipo: 'error', titulo, mensaje, sugerencia: sugerenciaPara(mensaje), accion });
     },
     [agregar],
   );
@@ -104,6 +106,15 @@ export default function AvisosProvider({ children }: { children: React.ReactNode
                   <p className="text-sm font-semibold">{a.titulo}</p>
                   {a.mensaje && <p className="text-xs text-white/80">{a.mensaje}</p>}
                   {a.sugerencia && <p className="text-xs text-white/60">{a.sugerencia}</p>}
+                  {a.accion && (
+                    <Link
+                      href={a.accion.href}
+                      onClick={() => quitar(a.id)}
+                      className="inline-flex items-center gap-1 mt-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white"
+                    >
+                      {a.accion.texto} <ChevronRight className="w-3 h-3" />
+                    </Link>
+                  )}
                 </div>
                 <button onClick={() => quitar(a.id)} className="text-white/40 hover:text-white" aria-label="Cerrar aviso">
                   <X className="w-4 h-4" />
