@@ -6,10 +6,12 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, RefreshCw, AlertCircle, CheckCircle2, Search } from 'lucide-react';
 import type { Recurso, Filtros } from '../lib/api';
 import {
-  armarCuerpo, faltantes, valoresIniciales, visibleEn, type Campo, type Opcion, type Valores,
+  armarCuerpo, faltantes, hoyLocal, valoresIniciales, visibleEn, type Campo, type Opcion, type Valores,
 } from '../lib/formulario';
+import Calendario from './Calendario';
 import { puedeEscribir } from '../lib/permisos';
 import { useSesion } from './SesionProvider';
+import { useAvisos } from './Avisos';
 
 export interface Columna<T> { titulo: string; valor: (fila: T) => React.ReactNode }
 export interface Transicion { estado: string; texto: string; peligro?: boolean }
@@ -51,6 +53,7 @@ export function Estado({ valor }: { valor: string }) {
 
 export default function PantallaRecurso<T extends { id: number }>(config: ConfigPantalla<T>) {
   const { usuario } = useSesion();
+  const { confirmar } = useAvisos();
   const escribe = puedeEscribir(usuario?.rol, config.permiso);
   const cambiaEstado = puedeEscribir(usuario?.rol, config.permisoEstado ?? config.permiso);
 
@@ -175,7 +178,7 @@ export default function PantallaRecurso<T extends { id: number }>(config: Config
                     )}
                     {escribe && config.textoBorrar && (
                       <button title={config.textoBorrar}
-                        onClick={() => confirm(`¿${config.textoBorrar}?`) && ejecutar(() => config.recurso.borrar(fila.id), 'Registro dado de baja')}
+                        onClick={async () => (await confirmar({ titulo: `¿${config.textoBorrar}?`, mensaje: 'El registro se da de baja, pero su historial se conserva.', textoAceptar: config.textoBorrar, peligrosa: true })) && ejecutar(() => config.recurso.borrar(fila.id), 'Registro dado de baja')}
                         className="p-1.5 rounded-lg text-bad/70 hover:text-bad hover:bg-bad/10">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -275,6 +278,9 @@ function FormularioRecurso({ campos, registro, titulo, onCerrar, onGuardar }: {
                   </select>
                 ) : c.tipo === 'area' ? (
                   <textarea id={c.nombre} className="input !h-20 py-2 resize-none" value={String(valor)} onChange={(e) => cambiar(e.target.value)} />
+                ) : c.tipo === 'fecha' ? (
+                  // Calendario propio en dd/mm/aaaa: el <input type="date"> sigue el idioma del navegador (mm/dd/yyyy)
+                  <Calendario value={String(valor)} onChange={cambiar} hoy={hoyLocal()} />
                 ) : (
                   <input id={c.nombre} className="input" value={String(valor)} onChange={(e) => cambiar(e.target.value)}
                     type={{ numero: 'number', email: 'email', password: 'password', fecha: 'date', hora: 'time', texto: 'text' }[c.tipo]}

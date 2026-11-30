@@ -11,6 +11,7 @@ import { aDDMMAAAA } from '../../lib/calendario';
 import { Estado } from '../../components/PantallaRecurso';
 import { useSesion } from '../../components/SesionProvider';
 import { api } from '../../lib/api';
+import { useAvisos } from '../../components/Avisos';
 import { hoyLocal } from '../../lib/formulario';
 import { puedeEscribir } from '../../lib/permisos';
 import type { Reserva, Sede } from '../../types';
@@ -22,6 +23,7 @@ const soloFecha = (f?: string) => (f ? f.slice(0, 10) : '');
 
 export default function AgendaPage() {
   const { usuario } = useSesion();
+  const { confirmar } = useAvisos();
   const gestiona = puedeEscribir(usuario?.rol, 'reservas');
   const [sedes, setSedes] = useState<Sede[]>([]);
   const [sedeId, setSedeId] = useState<string>('');
@@ -50,7 +52,7 @@ export default function AgendaPage() {
   useEffect(() => { cargar(); }, [cargar]);
 
   const cambiar = async (r: Reserva, nuevo: 'confirmada' | 'cancelada') => {
-    if (nuevo === 'cancelada' && !confirm(`¿Cancelar la cita de ${r.vehiculo_placa}? El horario queda libre.`)) return;
+    if (nuevo === 'cancelada' && !(await confirmar({ titulo: `¿Cancelar la cita de ${r.vehiculo_placa}?`, mensaje: 'El horario queda libre para otro cliente.', textoAceptar: 'Cancelar cita', peligrosa: true }))) return;
     try {
       await api.updateReserva(r.id, { estado: nuevo });
       setAviso(`Cita #${r.id} ${nuevo}.`);

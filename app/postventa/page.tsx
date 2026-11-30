@@ -8,9 +8,11 @@ import {
 } from 'lucide-react';
 import Plate from '../../components/Plate';
 import { api } from '../../lib/api';
+import { useAvisos } from '../../components/Avisos';
 import { Encuesta, OrdenServicio } from '../../types';
 
 export default function PostVentaPage() {
+  const { confirmar, avisarError } = useAvisos();
   const [encuestas, setEncuestas] = useState<Encuesta[]>([]);
   const [ordenesEntregadas, setOrdenesEntregadas] = useState<OrdenServicio[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -75,14 +77,14 @@ export default function PostVentaPage() {
   };
 
   const handleEliminarEncuesta = async (id: number) => {
-    if (!confirm('¿Deseas dar de baja esta encuesta (borrado lógico)?')) return;
+    if (!(await confirmar({ titulo: '¿Dar de baja esta encuesta?', mensaje: 'Deja de contar en los indicadores, pero su historial se conserva.', textoAceptar: 'Dar de baja', peligrosa: true }))) return;
     try {
       await api.deleteEncuesta(id);
       setMensaje(`Encuesta #${id} dada de baja.`);
       cargarDatos();
       setTimeout(() => setMensaje(null), 3000);
     } catch (err: any) {
-      alert(`Error: ${err.message}`);
+      avisarError(err, 'No se pudo dar de baja la encuesta');
     }
   };
 

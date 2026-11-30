@@ -44,9 +44,22 @@ export function celdasDelMes(anio: number, mes: number): (string | null)[] {
   ];
 }
 
+/** Regla extra de bloqueo: devuelve el motivo (texto) si el día no se puede elegir, o null si se puede. */
+export type ReglaBloqueo = (fecha: string) => string | null;
+
+/**
+ * Por qué un día no se puede elegir, o null si se puede. El calendario lo muestra al tocar el día,
+ * para que el cliente no se quede sin saber por qué "no pasa nada".
+ */
+export function motivoNoElegible(fecha: string, min?: string, max?: string, bloqueado?: ReglaBloqueo, hoy?: string): string | null {
+  if (min && fecha < min) {
+    return min === hoy ? 'Esa fecha ya pasó: puedes elegir desde hoy.' : `Puedes elegir desde el ${aDDMMAAAA(min)}.`;
+  }
+  if (max && fecha > max) return `Solo se puede elegir hasta el ${aDDMMAAAA(max)}.`;
+  return bloqueado?.(fecha) ?? null;
+}
+
 /** Un día se puede elegir si está dentro de [min, max] y la regla extra no lo bloquea. */
-export function diaElegible(fecha: string, min?: string, max?: string, bloqueado?: (fecha: string) => boolean): boolean {
-  if (min && fecha < min) return false;
-  if (max && fecha > max) return false;
-  return !bloqueado?.(fecha);
+export function diaElegible(fecha: string, min?: string, max?: string, bloqueado?: ReglaBloqueo): boolean {
+  return motivoNoElegible(fecha, min, max, bloqueado) === null;
 }

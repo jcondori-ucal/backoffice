@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Plate from '../../components/Plate';
 import { api } from '../../lib/api';
+import { useAvisos } from '../../components/Avisos';
 import { OrdenServicio, Sede } from '../../types';
 
 interface ColumnaKanban {
@@ -25,6 +26,7 @@ const COLUMNAS_KANBAN: ColumnaKanban[] = [
 ];
 
 export default function TableroPage() {
+  const { avisarError } = useAvisos();
   const [ordenes, setOrdenes] = useState<OrdenServicio[]>([]);
   const [sedes, setSedes] = useState<Sede[]>([]);
   const [sedeId, setSedeId] = useState<string>('todas');
@@ -60,7 +62,7 @@ export default function TableroPage() {
       await api.patchOrdenEstado(id, nuevoEstado);
       await cargarTablero();
     } catch (err: any) {
-      alert(`Error al mover orden: ${err.message}`);
+      avisarError(err, 'No se pudo mover la orden');
     } finally {
       setActualizandoId(null);
     }

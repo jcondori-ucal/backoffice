@@ -6,6 +6,7 @@ import {
   Wrench, Plus, Trash2, Edit3, CheckCircle2, Clock
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import { useAvisos } from '../../components/Avisos';
 import { Servicio } from '../../types';
 
 const CATEGORIAS: Servicio['categoria'][] = [
@@ -13,6 +14,7 @@ const CATEGORIAS: Servicio['categoria'][] = [
 ];
 
 export default function ServiciosPage() {
+  const { confirmar, avisarError } = useAvisos();
   const [servicios, setServicios] = useState<Servicio[]>([]);
   const [filtroCat, setFiltroCat] = useState<string>('todas');
   const [loading, setLoading] = useState<boolean>(true);
@@ -97,14 +99,14 @@ export default function ServiciosPage() {
   };
 
   const handleEliminar = async (id: number, nombre: string) => {
-    if (!confirm(`¿Dar de baja el servicio "${nombre}" (borrado lógico)?`)) return;
+    if (!(await confirmar({ titulo: `¿Dar de baja el servicio "${nombre}"?`, mensaje: 'Deja de ofrecerse en el portal, pero su historial se conserva.', textoAceptar: 'Dar de baja', peligrosa: true }))) return;
     try {
       await api.deleteServicio(id);
       setMensaje(`Servicio "${nombre}" dado de baja.`);
       cargarServicios();
       setTimeout(() => setMensaje(null), 3000);
     } catch (err: any) {
-      alert(`Error: ${err.message}`);
+      avisarError(err, 'No se pudo dar de baja el servicio');
     }
   };
 

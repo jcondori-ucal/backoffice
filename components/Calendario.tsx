@@ -1,8 +1,11 @@
 'use client';
 // Selector de fecha con calendario desplegable en dd/mm/aaaa (reglas en lib/calendario.ts).
+// Un día que no se puede elegir se ve tachado; al tocarlo, el calendario dice por qué.
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { DIAS_SEMANA, MESES, aDDMMAAAA, celdasDelMes, diaElegible, mesDe, moverMes } from '../lib/calendario';
+import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  DIAS_SEMANA, MESES, aDDMMAAAA, celdasDelMes, mesDe, motivoNoElegible, moverMes, type ReglaBloqueo,
+} from '../lib/calendario';
 
 interface Props {
   /** AAAA-MM-DD, o '' sin fecha elegida */
@@ -10,8 +13,8 @@ interface Props {
   onChange: (fecha: string) => void;
   min?: string;
   max?: string;
-  /** Regla extra para bloquear días (por ejemplo, domingos en una sede que no abre) */
-  bloqueado?: (fecha: string) => boolean;
+  /** Regla extra: devuelve el motivo si el día no se puede elegir (por ejemplo, domingo en una sede que no abre) */
+  bloqueado?: ReglaBloqueo;
   /** Día que se marca como "hoy" */
   hoy?: string;
   className?: string;
@@ -20,11 +23,15 @@ interface Props {
 export default function Calendario({ value, onChange, min, max, bloqueado, hoy, className = '' }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [vista, setVista] = useState(() => mesDe(value, min || hoy || ''));
+  const [aviso, setAviso] = useState<string | null>(null);
   const contenedor = useRef<HTMLDivElement>(null);
 
-  // Al abrir, el calendario muestra el mes de la fecha elegida
+  // Al abrir, el calendario muestra el mes de la fecha elegida y sin avisos viejos
   useEffect(() => {
-    if (abierto) setVista(mesDe(value, min || hoy || ''));
+    if (abierto) {
+      setVista(mesDe(value, min || hoy || ''));
+      setAviso(null);
+    }
   }, [abierto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Clic fuera o Escape: se cierra
@@ -44,12 +51,26 @@ export default function Calendario({ value, onChange, min, max, bloqueado, hoy, 
 
   const anterior = moverMes(vista, -1);
   const siguiente = moverMes(vista, 1);
-  const ultimoDia = (m: { anio: number; mes: number }) => {
-    const celdas = celdasDelMes(m.anio, m.mes);
-    return celdas[celdas.length - 1] as string;
+  const celdasDe = (m: { anio: number; mes: number }) => celdasDelMes(m.anio, m.mes).filter(Boolean) as string[];
+  // Se puede ir a un mes si al menos uno de sus días entra en el rango
+  const motivoMes = (m: { anio: number; mes: number }) => {
+    const dias = celdasDe(m);
+    if (min && dias[dias.length - 1] < min) return motivoNoElegible(dias[dias.length - 1], min, max, undefined, hoy);
+    if (max && dias[0] > max) return motivoNoElegible(dias[0], min, max, undefined, hoy);
+    return null;
   };
-  const puedeRetroceder = !min || ultimoDia(anterior) >= min;
-  const puedeAvanzar = !max || (celdasDelMes(siguiente.anio, siguiente.mes).find(Boolean) as string) <= max;
+
+  const irAMes = (m: { anio: number; mes: number }) => {
+    const motivo = motivoMes(m);
+    if (motivo) setAviso(motivo);
+    else {
+      setVista(m);
+      setAviso(null);
+    }
+  };
+
+  const flecha = (bloqueada: boolean) =>
+    `p-1.5 rounded-lg hover:bg-white/10 ${bloqueada ? 'text-white/20 cursor-not-allowed' : 'text-white/70'}`;
 
   return (
     <div ref={contenedor} className={`relative ${className}`}>
@@ -71,25 +92,13 @@ export default function Calendario({ value, onChange, min, max, bloqueado, hoy, 
           className="absolute z-40 mt-2 w-72 rounded-2xl border border-white/10 bg-[#121214] p-3 shadow-2xl"
         >
           <div className="flex items-center justify-between mb-2">
-            <button
-              type="button"
-              onClick={() => setVista(anterior)}
-              disabled={!puedeRetroceder}
-              className="p-1.5 rounded-lg text-white/70 hover:bg-white/10 disabled:opacity-20 disabled:cursor-not-allowed"
-              aria-label="Mes anterior"
-            >
+            <button type="button" onClick={() => irAMes(anterior)} className={flecha(!!motivoMes(anterior))} aria-label="Mes anterior">
               <ChevronLeft className="w-4 h-4" />
             </button>
             <span className="font-head text-sm font-bold text-white">
               {MESES[vista.mes]} {vista.anio}
             </span>
-            <button
-              type="button"
-              onClick={() => setVista(siguiente)}
-              disabled={!puedeAvanzar}
-              className="p-1.5 rounded-lg text-white/70 hover:bg-white/10 disabled:opacity-20 disabled:cursor-not-allowed"
-              aria-label="Mes siguiente"
-            >
+            <button type="button" onClick={() => irAMes(siguiente)} className={flecha(!!motivoMes(siguiente))} aria-label="Mes siguiente">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -100,21 +109,26 @@ export default function Calendario({ value, onChange, min, max, bloqueado, hoy, 
             ))}
             {celdasDelMes(vista.anio, vista.mes).map((fecha, i) => {
               if (!fecha) return <span key={`h${i}`} />;
-              const elegible = diaElegible(fecha, min, max, bloqueado);
+              const motivo = motivoNoElegible(fecha, min, max, bloqueado, hoy);
               const elegido = fecha === value;
               return (
                 <button
                   key={fecha}
                   type="button"
-                  disabled={!elegible}
+                  aria-disabled={!!motivo}
+                  title={motivo ?? aDDMMAAAA(fecha)}
                   onClick={() => {
+                    if (motivo) {
+                      setAviso(`${aDDMMAAAA(fecha)}: ${motivo}`);
+                      return;
+                    }
                     onChange(fecha);
                     setAbierto(false);
                   }}
                   className={`h-8 rounded-lg text-xs transition-colors ${
                     elegido
                       ? 'bg-accent text-black font-bold'
-                      : elegible
+                      : !motivo
                       ? 'text-white hover:bg-white/10'
                       : 'text-white/20 line-through cursor-not-allowed'
                   } ${fecha === hoy && !elegido ? 'ring-1 ring-accent/60' : ''}`}
@@ -124,6 +138,17 @@ export default function Calendario({ value, onChange, min, max, bloqueado, hoy, 
               );
             })}
           </div>
+
+          {aviso ? (
+            <p role="alert" className="mt-3 flex gap-1.5 items-start rounded-lg bg-bad/10 border border-bad/30 p-2 text-[11px] text-bad">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+              <span>{aviso}</span>
+            </p>
+          ) : (
+            (min || max || bloqueado) && (
+              <p className="mt-3 text-[10px] text-white/40">Los días tachados no están disponibles; toca uno para saber por qué.</p>
+            )
+          )}
         </div>
       )}
     </div>

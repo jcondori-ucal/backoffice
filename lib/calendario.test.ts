@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { aDDMMAAAA, celdasDelMes, diaElegible, mesDe, moverMes } from './calendario';
+import { aDDMMAAAA, celdasDelMes, diaElegible, mesDe, motivoNoElegible, moverMes } from './calendario';
 
 describe('calendario dd/mm/aaaa', () => {
   test('muestra AAAA-MM-DD como dd/mm/aaaa', () => {
@@ -32,8 +32,17 @@ describe('calendario dd/mm/aaaa', () => {
     expect(mesDe('', '2026-11-30')).toEqual({ anio: 2026, mes: 10 });
   });
 
+  test('explica por qué un día no se puede elegir', () => {
+    const domingo = (f: string) => (f === '2026-12-06' ? 'Kodo Surquillo no atiende los domingos.' : null);
+    expect(motivoNoElegible('2026-11-29', '2026-11-30', '2026-12-30', domingo, '2026-11-30')).toBe('Esa fecha ya pasó: puedes elegir desde hoy.');
+    expect(motivoNoElegible('2026-11-29', '2026-11-30', '2026-12-30')).toBe('Puedes elegir desde el 30/11/2026.');
+    expect(motivoNoElegible('2026-12-31', '2026-11-30', '2026-12-30')).toBe('Solo se puede elegir hasta el 30/12/2026.');
+    expect(motivoNoElegible('2026-12-06', '2026-11-30', '2026-12-30', domingo)).toBe('Kodo Surquillo no atiende los domingos.');
+    expect(motivoNoElegible('2026-12-02', '2026-11-30', '2026-12-30', domingo)).toBeNull();
+  });
+
   test('bloquea días fuera de rango o por la regla de la sede', () => {
-    const domingo = (f: string) => f === '2026-12-06';
+    const domingo = (f: string) => (f === '2026-12-06' ? 'no abre' : null);
     expect(diaElegible('2026-11-29', '2026-11-30', '2026-12-30')).toBe(false);
     expect(diaElegible('2026-12-31', '2026-11-30', '2026-12-30')).toBe(false);
     expect(diaElegible('2026-12-06', '2026-11-30', '2026-12-30', domingo)).toBe(false);

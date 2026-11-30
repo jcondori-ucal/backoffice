@@ -47,3 +47,19 @@ describe('formatos', () => {
     expect(soles(380)).toMatch(/^S\/ 380[.,]00$/);
   });
 });
+
+describe('fechas y horas que llegan de la API', () => {
+  const campos: Campo[] = [
+    { nombre: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', requerido: true },
+    { nombre: 'hora', etiqueta: 'Hora', tipo: 'hora', requerido: true },
+  ];
+
+  it('al editar, la fecha ISO queda en AAAA-MM-DD y la hora en HH:MM', () => {
+    const v = valoresIniciales(campos, { fecha: '2026-12-01T05:00:00.000Z', hora: '09:00:00' });
+    expect(v).toEqual({ fecha: '2026-12-01', hora: '09:00' });
+  });
+
+  it('la hora se envía sin segundos (la API valida HH:MM)', () => {
+    expect(armarCuerpo(campos, { fecha: '2026-12-01', hora: '21:30:00' }, 'editar')).toEqual({ fecha: '2026-12-01', hora: '21:30' });
+  });
+});

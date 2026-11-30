@@ -7,6 +7,7 @@ import {
   Search, ShieldAlert, Check, Star, Fuel, Gauge
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import { useAvisos } from '../../components/Avisos';
 import { CatalogoItem } from '../../types';
 
 const MODELOS = ['Mazda2', 'Mazda3', 'CX-3', 'CX-30', 'CX-5', 'CX-50', 'CX-90', 'BT-50', 'MX-5'];
@@ -14,6 +15,7 @@ const COMBUSTIBLES: ('gasolina' | 'hibrido' | 'diesel')[] = ['gasolina', 'hibrid
 const TRANSMISIONES: ('mecanica' | 'automatica')[] = ['mecanica', 'automatica'];
 
 export default function CatalogoTallerPage() {
+  const { confirmar } = useAvisos();
   const [items, setItems] = useState<CatalogoItem[]>([]);
   const [filtroModelo, setFiltroModelo] = useState<string>('Todos');
   const [filtroCombustible, setFiltroCombustible] = useState<string>('Todos');
@@ -112,7 +114,7 @@ export default function CatalogoTallerPage() {
   };
 
   const handleEliminar = async (id: number, modelo: string, version: string) => {
-    if (!confirm(`¿Dar de baja la unidad ${modelo} ${version} del showroom? (Baja lógica sin pérdida histórica)`)) {
+    if (!(await confirmar({ titulo: `¿Dar de baja la unidad ${modelo} ${version}?`, mensaje: 'Sale del showroom, pero su historial se conserva.', textoAceptar: 'Dar de baja', peligrosa: true }))) {
       return;
     }
     try {

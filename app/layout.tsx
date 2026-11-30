@@ -5,6 +5,7 @@ import './globals.css';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import SesionProvider from '../components/SesionProvider';
+import AvisosProvider from '../components/Avisos';
 
 const tomorrow = Tomorrow({
   weight: ['400', '600', '700'],
@@ -34,9 +35,11 @@ export default function RootLayout({
     <html lang="es" className={`${tomorrow.variable} ${rubik.variable}`}>
       <body className="bg-bg text-fg font-body min-h-screen flex flex-col selection:bg-accent selection:text-black">
         <SesionProvider>
+          <AvisosProvider>
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />
+          </AvisosProvider>
         </SesionProvider>
       </body>
     </html>
