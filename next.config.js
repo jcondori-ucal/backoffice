@@ -7,7 +7,12 @@ const exportar = process.env.EXPORTAR === '1';
 const nextConfig = {
   reactStrictMode: true,
   ...(exportar
-    ? { output: 'export', distDir: 'out' }
+    ? {
+        output: 'export',
+        distDir: 'out',
+        // En Cloudflare la API va por el mismo dominio (/api/* lo reenvía el Worker): se ignora el .env.local
+        env: { NEXT_PUBLIC_API_URL: '' },
+      }
     : {
         async rewrites() {
           return [
