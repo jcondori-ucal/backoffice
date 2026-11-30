@@ -1,0 +1,18 @@
+// Despliegue en Cloudflare Workers (plan gratuito). Pasos:
+//   1. EXPORTAR=1 npx next build        → genera out/
+//   2. npx wrangler deploy              → publica out/ y el Worker de worker/proxy.js
+// API_URL es la URL pública de la API, sin barra final.
+{
+  "name": "kodo-motors-backoffice",
+  "main": "worker/proxy.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "API_URL": "http://localhost:4000"
+  }
+}
