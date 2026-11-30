@@ -57,6 +57,10 @@ export interface OrdenServicio {
   km_ingreso: number;
   diagnostico?: string | null;
   costo: number;
+  pagado?: number;
+  saldo?: number;
+  reserva_id?: number | null;
+  promocion_codigo?: string | null;
   estado: 'recibido' | 'diagnostico' | 'en_proceso' | 'listo' | 'entregado';
   fecha_ingreso: string;
   vehiculo_placa?: string;
@@ -121,3 +125,109 @@ export interface SaludResponse {
   hora_servidor: string;
 }
 
+
+export interface Cliente {
+  id: number;
+  nombre: string;
+  telefono: string;
+  email?: string | null;
+  acepta_whatsapp: boolean | number;
+  activo?: boolean | number;
+}
+
+export interface OrdenRepuesto {
+  repuesto_id: number;
+  codigo: string;
+  nombre: string;
+  cantidad: number;
+  precio_unitario: number;
+  subtotal: number;
+}
+
+export interface Pago {
+  id: number;
+  orden_id: number;
+  monto: number;
+  metodo: 'tarjeta' | 'yape' | 'plin' | 'transferencia' | 'efectivo';
+  codigo_operacion?: string | null;
+  estado: 'aprobado' | 'pendiente' | 'rechazado' | 'reembolsado';
+  fecha_pago: string;
+}
+
+export interface OrdenDetalle extends OrdenServicio {
+  precio_servicio?: number;
+  descuento?: number;
+  repuestos: OrdenRepuesto[];
+  pagos: Pago[];
+}
+
+export interface HistorialVehiculo {
+  vehiculo: Vehiculo;
+  cliente: Cliente | null;
+  resumen: { citas: number; ordenes: number; total_pagado: number; saldo_pendiente: number; puntuacion_promedio: number | null };
+}
+
+export interface Promocion {
+  id: number;
+  codigo: string;
+  descripcion: string;
+  servicio_id: number | null;
+  servicio_nombre?: string | null;
+  descuento_pct: number;
+  fecha_inicio: string;
+  fecha_fin: string;
+  activa?: boolean | number;
+}
+
+export interface Cotizacion {
+  id: number;
+  contacto_id: number;
+  cliente_nombre: string;
+  catalogo_id: number;
+  /** "Mazda2 1.5 Core MT 2026" */
+  vehiculo: string;
+  precio_lista: number;
+  precio_final: number;
+  valida_hasta?: string;
+  vencida?: boolean;
+  descuento_pct: number;
+  forma_pago: 'contado' | 'credito' | 'leasing';
+  fecha_emision: string;
+  estado: 'vigente' | 'aceptada' | 'rechazada' | 'vencida';
+}
+
+export interface PruebaManejo {
+  id: number;
+  catalogo_id: number;
+  vehiculo: string;
+  sede_id: number;
+  sede_nombre: string;
+  contacto_id: number;
+  cliente_nombre: string;
+  fecha: string;
+  hora: string;
+  licencia: string;
+  estado: 'solicitada' | 'confirmada' | 'realizada' | 'cancelada';
+}
+
+export interface Recordatorio {
+  id: number;
+  vehiculo_id: number;
+  placa: string;
+  cliente_nombre: string;
+  servicio_id: number;
+  servicio_nombre: string;
+  fecha_programada: string;
+  canal: 'whatsapp' | 'email' | 'llamada';
+  estado: 'pendiente' | 'enviado' | 'agendado' | 'descartado';
+  nota?: string | null;
+}
+
+export interface UsuarioSistema {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: 'admin' | 'gerente' | 'asesor' | 'tecnico' | 'almacen';
+  sede_id?: number | null;
+  activo?: boolean | number;
+}

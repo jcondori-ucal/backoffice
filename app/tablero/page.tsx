@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
   Wrench, Clock, ShieldCheck, CheckCircle2, ChevronRight, 
-  ChevronLeft, User, Sparkles, Filter, RefreshCw
+  User, Sparkles, Filter, RefreshCw
 } from 'lucide-react';
 import Plate from '../../components/Plate';
 import { api } from '../../lib/api';
@@ -243,15 +243,7 @@ export default function TableroPage() {
                         </div>
 
                         <div className="flex items-center justify-between pt-1 gap-1">
-                          {colIdx > 0 ? (
-                            <button
-                              onClick={() => moverEstado(card.id, COLUMNAS_KANBAN[colIdx - 1].key)}
-                              className="p-1 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white text-[10px] flex items-center"
-                              title="Regresar etapa"
-                            >
-                              <ChevronLeft className="w-3 h-3" />
-                            </button>
-                          ) : <div />}
+                          {/* Las etapas no retroceden: la API responde 409 */}
 
                           {colIdx < COLUMNAS_KANBAN.length - 1 && (
                             <button

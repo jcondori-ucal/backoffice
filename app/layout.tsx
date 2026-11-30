@@ -4,6 +4,7 @@ import { Tomorrow, Rubik } from 'next/font/google';
 import './globals.css';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import SesionProvider from '../components/SesionProvider';
 
 const tomorrow = Tomorrow({
   weight: ['400', '600', '700'],
@@ -32,9 +33,11 @@ export default function RootLayout({
   return (
     <html lang="es" className={`${tomorrow.variable} ${rubik.variable}`}>
       <body className="bg-bg text-fg font-body min-h-screen flex flex-col selection:bg-accent selection:text-black">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <SesionProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </SesionProvider>
       </body>
     </html>
   );

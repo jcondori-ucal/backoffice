@@ -4,6 +4,29 @@ Plataforma operativa y de administración interna para asesores de servicio, mec
 
 ---
 
+## 🔐 v1 · Conectado a la API real (2026-11-29)
+
+| Qué | Dónde |
+|---|---|
+| **Login** (`/login`): token solo en memoria, renovación con cookie HttpOnly; F5 no cierra la sesión | `lib/http.ts`, `components/SesionProvider.tsx` |
+| **Menú y pantallas por rol** (admin, gerente, asesor, técnico, almacén). La API igual valida (403) | `lib/permisos.ts` |
+| **Agenda**: reservas reales por fecha/sede/estado; confirmar o cancelar las del portal | `app/agenda` |
+| **Órdenes**: abrir desde reserva confirmada o directa (el costo lo calcula la API), etapas una a una, repuestos, pagos y entrega | `app/ordenes`, `components/orden` |
+| **Clientes, Vehículos, Cotizaciones, Pruebas de manejo, Recordatorios, Promociones, Usuarios** | `components/PantallaRecurso.tsx` + `app/<pantalla>` |
+| Formato único de las respuestas (la API mezcla camelCase y objetos anidados) | `lib/normalizar.ts` |
+
+```bash
+npm ci
+npm run dev        # http://localhost:3002 (proxy /api → http://localhost:4000)
+npm test           # Vitest: sesión, permisos, formularios, órdenes y normalización
+npm run typecheck
+```
+
+Primer ingreso: el admin creado en la API con `npm run usuarios:crear-admin`; desde **Administración → Usuarios** crea
+al resto del personal.
+
+---
+
 ## 🚀 Módulos y Funcionalidades
 
 1. **Centro de Control Operativo (`/`)**:
