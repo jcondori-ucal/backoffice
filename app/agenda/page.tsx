@@ -6,6 +6,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, CheckCircle2, AlertCircle, MapPin, RefreshCw, Phone } from 'lucide-react';
 import Plate from '../../components/Plate';
+import Calendario from '../../components/Calendario';
+import { aDDMMAAAA } from '../../lib/calendario';
 import { Estado } from '../../components/PantallaRecurso';
 import { useSesion } from '../../components/SesionProvider';
 import { api } from '../../lib/api';
@@ -23,7 +25,8 @@ export default function AgendaPage() {
   const gestiona = puedeEscribir(usuario?.rol, 'reservas');
   const [sedes, setSedes] = useState<Sede[]>([]);
   const [sedeId, setSedeId] = useState<string>('');
-  const [fecha, setFecha] = useState<string>(hoyLocal());
+  // Arranca con todas las fechas: una cita del portal para mañana se ve apenas entra, sin cambiar el filtro
+  const [fecha, setFecha] = useState<string>('');
   const [estado, setEstado] = useState<string>('');
   const [reservas, setReservas] = useState<Reserva[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -73,7 +76,7 @@ export default function AgendaPage() {
       </div>
 
       <div className="card p-4 rounded-2xl flex flex-wrap items-center gap-3">
-        <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="input !h-9 !py-1 text-xs w-44" />
+        <Calendario value={fecha} hoy={hoyLocal()} onChange={setFecha} className="w-44 text-xs" />
         <button onClick={() => setFecha('')} className={`px-3 h-9 rounded-xl text-xs ${fecha === '' ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white/70'}`}>
           Todas las fechas
         </button>
@@ -111,7 +114,7 @@ export default function AgendaPage() {
               </div>
               <div className="text-xs text-white font-semibold">{r.servicio_nombre}</div>
               <div className="text-[11px] text-white/50 space-y-1">
-                <div className="flex items-center gap-1.5"><Calendar className="w-3 h-3" />{soloFecha(r.fecha)}</div>
+                <div className="flex items-center gap-1.5"><Calendar className="w-3 h-3" />{aDDMMAAAA(soloFecha(r.fecha))}</div>
                 <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3" />{r.sede_nombre}</div>
                 {r.observacion && <div className="flex items-center gap-1.5"><Phone className="w-3 h-3" />{r.observacion}</div>}
               </div>
@@ -121,7 +124,7 @@ export default function AgendaPage() {
                     <button onClick={() => cambiar(r, 'confirmada')} className="btn !h-8 text-xs flex-1">Confirmar</button>
                   )}
                   {r.estado === 'confirmada' && puedeEscribir(usuario?.rol, 'ordenes_apertura') && (
-                    <Link href="/ordenes" className="btn !h-8 text-xs flex-1">Abrir orden</Link>
+                    <Link href={`/ordenes?reserva=${r.id}`} className="btn !h-8 text-xs flex-1">Abrir orden</Link>
                   )}
                   <button onClick={() => cambiar(r, 'cancelada')} className="px-3 h-8 rounded-xl text-xs bg-bad/15 text-bad hover:bg-bad/25">Cancelar</button>
                 </div>
