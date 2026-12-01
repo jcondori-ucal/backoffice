@@ -10,10 +10,12 @@ import { METODOS_PAGO } from '../../lib/opciones';
 import { ETAPAS, NOMBRE_ETAPA, admiteRepuestos, puedeAvanzar, saldo } from '../../lib/ordenes';
 import { puedeEscribir } from '../../lib/permisos';
 import { useSesion } from '../SesionProvider';
+import { useAvisos } from '../Avisos';
 import type { OrdenDetalle, Pago, Repuesto } from '../../types';
 
 export default function DetalleOrden({ id, onCambio }: { id: number; onCambio: () => void }) {
   const { usuario } = useSesion();
+  const { confirmar } = useAvisos();
   const rol = usuario?.rol;
   const [orden, setOrden] = useState<OrdenDetalle | null>(null);
   const [repuestos, setRepuestos] = useState<Repuesto[]>([]);
@@ -173,7 +175,7 @@ export default function DetalleOrden({ id, onCambio }: { id: number; onCambio: (
                         </>
                       )}
                       {p.estado === 'aprobado' && orden.estado !== 'entregado' && puedeEscribir(rol, 'reembolsos') && (
-                        <button onClick={() => confirm('¿Reembolsar este pago?') && hacer(() => api.cambiarEstadoPago(orden.id, p.id, 'reembolsado'))}
+                        <button onClick={async () => (await confirmar({ titulo: '¿Reembolsar este pago?', mensaje: 'El monto vuelve a quedar como saldo pendiente de la orden.', textoAceptar: 'Reembolsar', peligrosa: true })) && hacer(() => api.cambiarEstadoPago(orden.id, p.id, 'reembolsado'))}
                           className="px-2 py-1 rounded bg-white/5 text-white/70">Reembolsar</button>
                       )}
                     </td>

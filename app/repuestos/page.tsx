@@ -7,6 +7,7 @@ import {
   Search, ShieldAlert, Check
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import { useAvisos } from '../../components/Avisos';
 import { Repuesto } from '../../types';
 
 const MODELOS_COMPATIBLES = [
@@ -14,6 +15,7 @@ const MODELOS_COMPATIBLES = [
 ];
 
 export default function RepuestosPage() {
+  const { avisar, confirmar, avisarError } = useAvisos();
   const [repuestos, setRepuestos] = useState<Repuesto[]>([]);
   const [filtroBajoStock, setFiltroBajoStock] = useState<boolean>(false);
   const [filtroModelo, setFiltroModelo] = useState<string>('Todos');
@@ -112,11 +114,11 @@ export default function RepuestosPage() {
 
   const handleEliminar = async (repuesto: Repuesto) => {
     if (Number(repuesto.stock) > 0) {
-      alert(`⚠️ Regla de negocio anti-pérdida: No se puede dar de baja el repuesto "${repuesto.nombre}" porque aún cuenta con ${repuesto.stock} unidades en stock.`);
+      avisar('error', `No se puede dar de baja "${repuesto.nombre}"`, `Aún tiene ${repuesto.stock} unidades en stock. Primero deja el stock en cero; así no se pierde inventario.`);
       return;
     }
 
-    if (!confirm(`¿Dar de baja el repuesto "${repuesto.nombre}" (borrado lógico)?`)) return;
+    if (!(await confirmar({ titulo: `¿Dar de baja el repuesto "${repuesto.nombre}"?`, mensaje: 'Deja de ofrecerse en las órdenes, pero su historial se conserva.', textoAceptar: 'Dar de baja', peligrosa: true }))) return;
 
     try {
       await api.deleteRepuesto(repuesto.id);
@@ -124,7 +126,7 @@ export default function RepuestosPage() {
       cargarRepuestos();
       setTimeout(() => setMensaje(null), 3000);
     } catch (err: any) {
-      alert(`Error: ${err.message}`);
+      avisarError(err, 'No se pudo dar de baja el repuesto');
     }
   };
 

@@ -44,6 +44,22 @@ export default function OrdenesPage() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
+  // Desde la Agenda se llega con ?reserva=<id>: se abre la ventana "Abrir orden" con esa cita ya elegida
+  const [reservaInicial, setReservaInicial] = useState<number | null>(null);
+  // Desde el Tablero (o un aviso) se llega con ?orden=<id>: esa orden queda abierta en el detalle
+  useEffect(() => {
+    const orden = Number(new URLSearchParams(window.location.search).get('orden'));
+    if (orden) setSeleccion(orden);
+  }, []);
+
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get('reserva'));
+    if (id && puedeEscribir(usuario?.rol, 'ordenes_apertura')) {
+      setReservaInicial(id);
+      setModal(true);
+    }
+  }, [usuario?.rol]);
+
   return (
     <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -105,6 +121,7 @@ export default function OrdenesPage() {
 
       {modal && (
         <NuevaOrdenModal
+          reservaInicial={reservaInicial}
           onCerrar={() => setModal(false)}
           onCreada={(id) => {
             setModal(false);

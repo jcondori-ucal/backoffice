@@ -34,7 +34,11 @@ export function valoresIniciales(campos: Campo[], registro?: Record<string, unkn
   for (const c of campos) {
     const actual = registro?.[c.nombre];
     if (c.tipo === 'si_no') valores[c.nombre] = actual === true || actual === 1;
-    else valores[c.nombre] = actual === null || actual === undefined ? '' : String(actual);
+    else if (actual === null || actual === undefined) valores[c.nombre] = '';
+    // La API devuelve DATE como AAAA-MM-DD o ISO y TIME como HH:MM:SS; el formulario trabaja con AAAA-MM-DD y HH:MM
+    else if (c.tipo === 'fecha') valores[c.nombre] = String(actual).slice(0, 10);
+    else if (c.tipo === 'hora') valores[c.nombre] = String(actual).slice(0, 5);
+    else valores[c.nombre] = String(actual);
   }
   return valores;
 }
@@ -54,7 +58,8 @@ export function armarCuerpo(campos: Campo[], valores: Valores, modo: 'crear' | '
       continue;
     }
     const esNumero = c.tipo === 'numero' || (c.tipo === 'opcion' && /^\d+$/.test(texto) && c.cargarOpciones);
-    cuerpo[c.nombre] = esNumero ? Number(texto) : texto;
+    // La API valida la hora como HH:MM, sin segundos
+    cuerpo[c.nombre] = esNumero ? Number(texto) : c.tipo === 'hora' ? texto.slice(0, 5) : texto;
   }
   return cuerpo;
 }

@@ -5,9 +5,19 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, Plus } from 'lucide-react';
 import { api, type NuevaOrden } from '../../lib/api';
+import { aDDMMAAAA } from '../../lib/calendario';
 import type { Reserva, Sede, Servicio, Vehiculo } from '../../types';
 
-export default function NuevaOrdenModal({ onCerrar, onCreada }: { onCerrar: () => void; onCreada: (id: number) => void }) {
+export default function NuevaOrdenModal({
+  onCerrar,
+  onCreada,
+  reservaInicial,
+}: {
+  onCerrar: () => void;
+  onCreada: (id: number) => void;
+  /** Reserva que llega desde la Agenda ("Abrir orden" en una cita confirmada): queda elegida */
+  reservaInicial?: number | null;
+}) {
   const [reservas, setReservas] = useState<Reserva[]>([]);
   const [vehiculos, setVehiculos] = useState<Vehiculo[]>([]);
   const [sedes, setSedes] = useState<Sede[]>([]);
@@ -25,6 +35,9 @@ export default function NuevaOrdenModal({ onCerrar, onCreada }: { onCerrar: () =
         setSedes(se);
         setServicios(sv);
         if (r.length === 0) setModo('directa');
+        else if (reservaInicial && r.some((x) => x.id === reservaInicial)) {
+          setForm((f) => ({ ...f, reserva_id: String(reservaInicial) }));
+        }
       })
       .catch((e: Error) => setError(e.message));
   }, []);
@@ -78,7 +91,7 @@ export default function NuevaOrdenModal({ onCerrar, onCreada }: { onCerrar: () =
             <select className="select" required value={form.reserva_id} onChange={cambiar('reserva_id')}>
               <option value="">— Elegir —</option>
               {reservas.map((r) => (
-                <option key={r.id} value={r.id}>{r.fecha?.slice(0, 10)} {r.hora?.slice(0, 5)} · {r.vehiculo_placa} · {r.servicio_nombre} · {r.sede_nombre}</option>
+                <option key={r.id} value={r.id}>{aDDMMAAAA(r.fecha)} {r.hora?.slice(0, 5)} · {r.vehiculo_placa} · {r.servicio_nombre} · {r.sede_nombre}</option>
               ))}
             </select>
             {reservas.length === 0 && <span className="text-[10px] text-white/40">No hay reservas confirmadas. Confírmalas en la Agenda.</span>}

@@ -6,9 +6,11 @@ import {
   MapPin, Plus, Trash2, Edit3, CheckCircle2, Phone, Clock
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import { useAvisos } from '../../components/Avisos';
 import { Sede } from '../../types';
 
 export default function SedesPage() {
+  const { confirmar, avisarError } = useAvisos();
   const [sedes, setSedes] = useState<Sede[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -79,8 +81,9 @@ export default function SedesPage() {
         distrito: form.distrito.trim(),
         direccion: form.direccion.trim(),
         telefono: form.telefono.trim(),
-        hora_apertura: form.hora_apertura.length === 5 ? `${form.hora_apertura}:00` : form.hora_apertura,
-        hora_cierre: form.hora_cierre.length === 5 ? `${form.hora_cierre}:00` : form.hora_cierre,
+        // La API valida HH:MM (sin segundos); el input de hora o la sede editada pueden traer HH:MM:SS
+        hora_apertura: form.hora_apertura.slice(0, 5),
+        hora_cierre: form.hora_cierre.slice(0, 5),
         atiende_domingo: Boolean(form.atiende_domingo),
       };
 
@@ -100,14 +103,14 @@ export default function SedesPage() {
   };
 
   const handleEliminar = async (id: number, nombre: string) => {
-    if (!confirm(`¿Dar de baja la sede "${nombre}" (borrado lógico)?`)) return;
+    if (!(await confirmar({ titulo: `¿Dar de baja la sede "${nombre}"?`, mensaje: 'Deja de aparecer en el portal para nuevas citas, pero su historial se conserva.', textoAceptar: 'Dar de baja', peligrosa: true }))) return;
     try {
       await api.deleteSede(id);
       setMensaje(`Sede "${nombre}" dada de baja.`);
       cargarSedes();
       setTimeout(() => setMensaje(null), 3000);
     } catch (err: any) {
-      alert(`Error: ${err.message}`);
+      avisarError(err, 'No se pudo dar de baja la sede');
     }
   };
 
